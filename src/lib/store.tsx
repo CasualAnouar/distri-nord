@@ -130,7 +130,9 @@ export function StoreProvider({
   const ready = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const rawCart = useSyncExternalStore(subscribeCart, readCart, () => EMPTY);
 
-  // The dashboard keeps its order list current without a reload.
+  // The dashboard keeps its order list current without a reload: once a minute while it is on
+  // screen, and right away when the seller comes back to it. Polling more often used up the
+  // hosting's free server time when the dashboard stayed open on a phone all day.
   useEffect(() => {
     if (!admin) return;
     let live = true;
@@ -144,7 +146,7 @@ export function StoreProvider({
         })
         .catch(() => {});
     };
-    const id = window.setInterval(tick, 15000);
+    const id = window.setInterval(tick, 60000);
     document.addEventListener("visibilitychange", tick);
     return () => {
       live = false;

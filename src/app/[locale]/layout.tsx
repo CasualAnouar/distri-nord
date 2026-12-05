@@ -25,8 +25,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export const viewport: Viewport = { themeColor: "#0b2654" };
 
-// Pages are built once and kept in the cache; the dashboard refreshes them on every change.
-export const revalidate = 300;
+// Pages are built once and kept in the cache. Every change (dashboard edits, and orders that move
+// stock) refreshes them at once, so the daily rebuild is only a safety net. A short limit here made
+// the server rebuild the shop every few minutes for crawlers, which used up the hosting's free CPU.
+export const revalidate = 86400;
 
 // Only /fr and /ar exist: any other first segment is a 404 (src/app/global-not-found.tsx).
 export const dynamicParams = false;
