@@ -30,6 +30,8 @@ export function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
+// The shop (/fr, /ar) and the API never need the proxy, so it does not run for them: every proxy
+// run costs server time, and the shop is otherwise served straight from the cache.
 export const config = {
-  matcher: ["/((?!_next|.*\\..*).*)"],
+  matcher: ["/((?!_next/|fr(?:/|$)|ar(?:/|$)|api/|.*\\..*).*)"],
 };
