@@ -69,10 +69,10 @@ function sortProducts(products: Product[]): Product[] {
 
 /**
  * The store setup for the shop, cached across visitors. The dashboard expires it on every change
- * (see src/lib/actions.ts), and orders do too; the one-day limit only catches edits made outside it.
+ * (see src/lib/actions.ts), and orders do too; the one-hour limit only catches edits made outside it.
  * A failed read throws, so the last good copy keeps being served instead of an empty shop.
  */
-export const getStoreConfig = unstable_cache(readConfig, ["store-config-v1"], { tags: [STORE_TAG], revalidate: 86400 });
+export const getStoreConfig = unstable_cache(readConfig, ["store-config-v1"], { tags: [STORE_TAG], revalidate: 3600 });
 
 /** Fresh, uncached read for the dashboard and for checkout. */
 export const getFreshConfig = readConfig;

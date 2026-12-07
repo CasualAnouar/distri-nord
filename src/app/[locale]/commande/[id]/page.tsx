@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/i18n/dict";
 import { getOrder } from "@/lib/server/data";
+import { forBuyer } from "@/lib/shop";
 import { OrderView } from "@/components/OrderView";
 
 // An order page is private to whoever has its link: never cached, never indexed.
@@ -13,5 +14,5 @@ export default async function OrderPage({ params }: { params: Promise<{ locale: 
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
   const order = await getOrder(id);
-  return <OrderView initial={order} />;
+  return <OrderView initial={order && forBuyer(order)} />;
 }

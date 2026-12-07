@@ -232,7 +232,7 @@ export function EditOrder({ order, onClose }: { order: Order; onClose: () => voi
 /** What changed on an order, oldest edit first, with the order as placed. */
 export function OrderEdits({ order }: { order: Order }) {
   if (!order.edits?.length) return null;
-  const when = (iso: string) => new Date(iso).toLocaleString("fr-MA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const when = (iso: string) => new Date(iso).toLocaleString("fr-MA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
   const st: Record<Order["status"], string> = { new: "nouvelle", confirmed: "confirmée", shipping: "en livraison", delivered: "livrée", cancelled: "annulée" };
   return (
     <div className="mt-3 rounded-xl border border-sun-400/60 bg-sun-400/10 p-3 text-xs">
