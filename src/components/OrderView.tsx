@@ -9,7 +9,7 @@ import { formatDh, type Order } from "@/lib/shop";
 import { OrderChats } from "./OrderChats";
 import { StatusSteps } from "./StatusSteps";
 
-// The buyer's order page. The order comes from the server; it is re-read every few seconds so the
+// The buyer's order page. The order comes from the server; it is re-read every 10 seconds so the
 // status follows what the seller does.
 export function OrderView({ initial }: { initial: Order | null }) {
   const { locale, t } = useLocale();
@@ -25,9 +25,9 @@ export function OrderView({ initial }: { initial: Order | null }) {
     const tick = () => {
       if (document.visibilityState === "visible") fetchOrder(id).then((o) => o && setOrder(o)).catch(() => {});
     };
-    // Every 30 seconds for the first 20 minutes, then only when the buyer comes back to the page.
+    // Every 10 seconds for the first hour, then only when the buyer comes back to the page.
     const started = Date.now();
-    const timer = window.setInterval(() => (Date.now() - started > 20 * 60000 ? window.clearInterval(timer) : tick()), 30000);
+    const timer = window.setInterval(() => (Date.now() - started > 60 * 60000 ? window.clearInterval(timer) : tick()), 10000);
     document.addEventListener("visibilitychange", tick);
     return () => {
       window.clearInterval(timer);

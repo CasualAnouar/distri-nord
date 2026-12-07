@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useCityName, useStore } from "@/lib/store";
-import { editable, formatDh, mapsUrl, sortedLines, type Order, type OrderStatus } from "@/lib/shop";
+import { deliveryToConfirm, editable, formatDh, mapsUrl, sortedLines, type Order, type OrderStatus } from "@/lib/shop";
+import { dayKey } from "@/lib/stats";
 import { dicts } from "@/i18n/dict";
 import { OrderChats } from "@/components/OrderChats";
 import { statusMessage, waUrl } from "@/lib/walinks";
@@ -92,10 +93,11 @@ export default function AdminOrders() {
   const [editing, setEditing] = useState<string | null>(null);
 
   if (!ready) return null;
-  const today = new Date().toDateString();
-  const todays = orders.filter((o) => new Date(o.createdAt).toDateString() === today);
+  // "Today" is the day in Morocco, whatever the phone's clock or time zone says.
+  const today = dayKey(new Date());
+  const todays = orders.filter((o) => dayKey(o.createdAt) === today);
   const toCollect = orders.filter((o) => o.status === "confirmed" || o.status === "shipping" || o.status === "new").reduce((a, o) => a + o.total, 0);
-  const collected = orders.filter((o) => o.status === "delivered" && new Date(o.history.at(-1)!.at).toDateString() === today).reduce((a, o) => a + o.total, 0);
+  const collected = orders.filter((o) => o.status === "delivered" && dayKey(o.history.at(-1)!.at) === today).reduce((a, o) => a + o.total, 0);
   const list = orders
     .filter((o) => filter === "all" || o.status === filter)
     .sort((a, b) =>
@@ -184,7 +186,7 @@ export default function AdminOrders() {
                           <span className="font-semibold">{formatDh(l.price)}</span>
                         </li>
                       ))}
-                      <li className="flex justify-between border-t border-line pt-1 text-muted"><span>Livraison</span><span>{o.delivery ? formatDh(o.delivery) : "Gratuite"}</span></li>
+                      <li className="flex justify-between border-t border-line pt-1 text-muted"><span>Livraison</span><span>{o.delivery ? formatDh(o.delivery) : deliveryToConfirm(o) ? "À confirmer (pas de ville)" : "Gratuite"}</span></li>
                       {Math.abs(o.total - (o.subtotal + o.delivery)) > 0.001 && (
                         <li className="flex justify-between text-muted"><span>Ajustement</span><span>{formatDh(Math.round((o.total - o.subtotal - o.delivery) * 100) / 100)}</span></li>
                       )}
@@ -271,7 +273,7 @@ export default function AdminOrders() {
                     )}
                     <ol className="mt-2 space-y-1 text-xs text-muted">
                       {o.history.map((h) => (
-                        <li key={h.status + h.at}>{new Date(h.at).toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit" })} · {t.status[h.status]}</li>
+                        <li key={h.status + h.at}>{new Date(h.at).toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" })} · {t.status[h.status]}</li>
                       ))}
                     </ol>
                   </div>

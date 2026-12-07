@@ -50,6 +50,8 @@ export default function CartPage() {
 
   const field = (key: keyof Customer, label: string, opts: { type?: string; hint?: string; error?: string; optional?: boolean; auto?: string } = {}) => {
     const err = touched && !opts.optional && errors[key as keyof typeof errors];
+    const helpId = `${key}-help`;
+    const hasHelp = Boolean(err || opts.hint);
     return (
       <label className="block">
         <span className="text-sm font-semibold">{label}</span>
@@ -60,8 +62,14 @@ export default function CartPage() {
           onChange={(e) => setForm({ ...form, [key]: e.target.value })}
           className={`mt-1 w-full rounded-xl border bg-white px-3 py-2.5 text-base outline-none focus:border-navy-800 ${err ? "border-danger" : "border-line"}`}
           dir={opts.type === "tel" ? "ltr" : undefined}
+          aria-invalid={err || undefined}
+          aria-describedby={hasHelp ? helpId : undefined}
         />
-        {err ? <span className="mt-1 block text-xs text-danger">{opts.error ?? t.required}</span> : opts.hint ? <span className="mt-1 block text-xs text-muted">{opts.hint}</span> : null}
+        {err ? (
+          <span id={helpId} className="mt-1 block text-xs text-danger">{opts.error ?? t.required}</span>
+        ) : opts.hint ? (
+          <span id={helpId} className="mt-1 block text-xs text-muted">{opts.hint}</span>
+        ) : null}
       </label>
     );
   };
@@ -87,7 +95,7 @@ export default function CartPage() {
       <section>
         <div className="flex items-baseline justify-between">
           <h1 className="text-2xl font-extrabold">{t.cart}</h1>
-          <Link href={`/${locale}`} className="text-sm font-semibold text-navy-800">← {t.continueShopping}</Link>
+          <Link href={`/${locale}`} className="text-sm font-semibold text-navy-800"><span aria-hidden className="inline-block rtl:-scale-x-100">←</span> {t.continueShopping}</Link>
         </div>
         <ul className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
           {cart.map((l) => {
@@ -136,6 +144,7 @@ export default function CartPage() {
             value={form.city}
             onChange={(e) => setForm({ ...form, city: e.target.value })}
             className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-base"
+            aria-describedby={!form.city ? "city-help" : undefined}
           >
             <option value="">{t.chooseCity}</option>
             {cities.map((c) => (
@@ -144,7 +153,7 @@ export default function CartPage() {
               </option>
             ))}
           </select>
-          {!form.city && <span className="mt-1 block text-xs text-muted">{t.cityHint}</span>}
+          {!form.city && <span id="city-help" className="mt-1 block text-xs text-muted">{t.cityHint}</span>}
         </label>
         <label className="flex items-start gap-3 rounded-xl border border-wa/40 bg-wa/5 p-3">
           <input type="checkbox" checked={viaWa} onChange={(e) => setViaWa(e.target.checked)} className="mt-1 size-4 accent-wa" />

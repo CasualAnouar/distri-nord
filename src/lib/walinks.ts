@@ -1,5 +1,5 @@
 import type { Config } from "./config";
-import { formatDh, sortedLines, waId, type Order, type OrderStatus } from "./shop";
+import { deliveryToConfirm, formatDh, sortedLines, waId, type Order, type OrderStatus } from "./shop";
 
 // WhatsApp without the Meta API: links that open the shop phone's WhatsApp with the message for
 // the customer already written, in the language the order was placed in. The customer does nothing.
@@ -21,7 +21,8 @@ function details(o: Order, l: L) {
   const lines = sortedLines(o).map(
     (x) => `• ${x.qty} × ${x.name}${x.mode === "lot" ? (l === "ar" ? ` (علبة ${x.unitsPerLine})` : ` (lot ${x.unitsPerLine})`) : ""} : ${formatDh(x.price, l)}`,
   );
-  const delivery = l === "ar" ? `التوصيل: ${o.delivery ? formatDh(o.delivery, l) : "مجاني"}` : `Livraison : ${o.delivery ? formatDh(o.delivery, l) : "gratuite"}`;
+  const fee = o.delivery ? formatDh(o.delivery, l) : deliveryToConfirm(o) ? (l === "ar" ? "سيتم تأكيدها" : "à confirmer") : l === "ar" ? "مجاني" : "gratuite";
+  const delivery = l === "ar" ? `التوصيل: ${fee}` : `Livraison : ${fee}`;
   const total = l === "ar" ? `المبلغ عند الاستلام: *${formatDh(o.total, l)}*` : `À payer à la livraison : *${formatDh(o.total, l)}*`;
   return [...lines, delivery, total].join("\n");
 }

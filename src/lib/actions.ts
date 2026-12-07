@@ -6,7 +6,7 @@ import { updateTag } from "next/cache";
 import { adminAuthorized } from "@/lib/admin-auth";
 import type { City, Settings } from "@/lib/config";
 import type { Category, Product } from "@/data/products";
-import { badAmounts, cartTotals, normalizePhone, validAmount, type AddressReply, type EditOrderResult, type OrderEditInput, type CartLine, type Customer, type Order, type OrderStatus } from "@/lib/shop";
+import { badAmounts, cartTotals, forBuyer, normalizePhone, validAmount, type AddressReply, type EditOrderResult, type OrderEditInput, type CartLine, type Customer, type Order, type OrderStatus } from "@/lib/shop";
 import {
   STORE_TAG,
   createOrder,
@@ -40,7 +40,7 @@ const MAX_OPEN_ORDERS_PER_PHONE = 3;
 
 export type PlaceOrderResult =
   | { ok: true; orderId: string }
-  | { ok: false; error: "minCart" | "stock" | "unavailable" | "lotOnly" | "city" | "customer" | "tooMany" | "server"; productName?: string };
+  | { ok: false; error: "minCart" | "stock" | "unavailable" | "lotOnly" | "city" | "customer" | "tooMany" | "priceChanged" | "server"; productName?: string };
 
 class Refused extends Error {
   constructor(
@@ -66,7 +66,11 @@ async function afterOrderChange(order: Order) {
   );
 }
 
-export async function placeOrder(lines: CartLine[], rawCustomer: Customer, locale: "fr" | "ar"): Promise<PlaceOrderResult> {
+/**
+ * `shownSubtotal` is the cart subtotal the buyer saw. If a price changed since the page loaded, the
+ * order is refused once so the buyer sees the new prices before ordering.
+ */
+export async function placeOrder(lines: CartLine[], rawCustomer: Customer, locale: "fr" | "ar", shownSubtotal?: number): Promise<PlaceOrderResult> {
   try {
     const config = await getFreshConfig();
     const phone = normalizePhone(str(rawCustomer?.phone, 30));
@@ -106,6 +110,7 @@ export async function placeOrder(lines: CartLine[], rawCustomer: Customer, local
         });
         const t = cartTotals(clean, (id) => products.get(id), { cities: config.cities, minCart: config.settings.minCart, cityId: customer.city });
         if (t.missing > 0) throw new Refused("minCart");
+        if (typeof shownSubtotal === "number" && Number.isFinite(shownSubtotal) && Math.abs(shownSubtotal - t.subtotal) > 0.005) throw new Refused("priceChanged");
         const now = new Date().toISOString();
         return {
           createdAt: now,
@@ -124,7 +129,12 @@ export async function placeOrder(lines: CartLine[], rawCustomer: Customer, local
     await afterOrderChange(order);
     return { ok: true, orderId: order.id };
   } catch (err) {
-    if (err instanceof Refused) return { ok: false, error: err.code, productName: err.productName };
+    if (err instanceof Refused) {
+      // The cached shop is behind the database (e.g. a price edited outside the dashboard): refresh it
+      // so the buyer's page reloads with the real prices and stock.
+      if (err.code === "priceChanged" || err.code === "stock" || err.code === "unavailable") updateTag(STORE_TAG);
+      return { ok: false, error: err.code, productName: err.productName };
+    }
     console.error("placeOrder failed:", err);
     return { ok: false, error: "server" };
   }
@@ -143,12 +153,13 @@ export async function confirmOrderAddress(orderId: string, reply: AddressReply):
   if (!clean) return null;
   const order = await saveAddressReply(str(orderId, 24), clean);
   if (order) await afterOrderChange(order);
-  return order;
+  return order && forBuyer(order);
 }
 
 /** Latest state of one order, for the buyer's order page. */
 export async function fetchOrder(orderId: string): Promise<Order | null> {
-  return getOrder(str(orderId, 24));
+  const order = await getOrder(str(orderId, 24));
+  return order && forBuyer(order);
 }
 
 // Dashboard
@@ -212,12 +223,15 @@ export async function fetchDashboard(): Promise<{ orders: Order[] }> {
 
 export async function saveSettings(patch: Partial<Settings>) {
   await requireAdmin();
+  // The form already blocks these; the server refuses them too (negative minimum, 1e+176…).
+  for (const key of ["minCart", "lowStockAt"] as const) if (patch?.[key] !== undefined && !validAmount(patch[key])) throw new Error(`Invalid amount: ${key}`);
   await writeSettings(patch);
   updateTag(STORE_TAG);
 }
 
 export async function saveCity(city: City) {
   await requireAdmin();
+  if (typeof city?.id !== "string" || !/^[^/]{1,100}$/.test(city.id) || !validAmount(city.fee) || !validAmount(city.freeFrom)) throw new Error("Invalid city");
   await writeCity(city);
   updateTag(STORE_TAG);
 }

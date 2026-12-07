@@ -33,7 +33,7 @@ function LocationCard({ loc }: { loc: ChatLocation }) {
   );
 }
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit" });
+const time = (iso: string) => new Date(iso).toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" });
 
 export function WhatsAppPhone({
   title,

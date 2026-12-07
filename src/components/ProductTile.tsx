@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Product } from "@/data/products";
 import { useLocale } from "@/i18n/locale";
@@ -16,21 +16,37 @@ function isLight(hex: string) {
 // Full-size photo over the page; closes on a click anywhere or Escape.
 function PhotoPreview({ src, name, onClose }: { src: string; name: string; onClose: () => void }) {
   const { t } = useLocale();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
   useEffect(() => {
-    // No page scrolling behind the photo.
+    onCloseRef.current = onClose;
+  });
+  // Runs once per opening (not on every re-render), so focus is taken and given back only once.
+  useEffect(() => {
+    // No page scrolling behind the photo; keyboard focus stays on the close button while it is open
+    // and goes back to the button that opened it afterwards.
     const overflow = document.body.style.overflow;
+    const opener = document.activeElement as HTMLElement | null;
     document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseRef.current();
+      if (e.key === "Tab") {
+        e.preventDefault();
+        closeRef.current?.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
+      opener?.focus?.();
     };
-  }, [onClose]);
+  }, []);
   // Rendered at the end of <body> so no card or header can clip or cover it.
   return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-ink/90 p-3" onClick={onClose} role="dialog" aria-modal="true" aria-label={name}>
-      <button onClick={onClose} className="absolute end-4 top-4 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-ink">✕ {t.close}</button>
+      <button ref={closeRef} onClick={onClose} className="absolute end-4 top-4 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-ink">✕ {t.close}</button>
       {/* eslint-disable-next-line @next/next/no-img-element -- remote and uploaded photos, sizes unknown */}
       <img src={src} alt={name} className="max-h-[calc(100dvh-5rem)] w-auto max-w-full rounded-2xl bg-white object-contain" onClick={(e) => e.stopPropagation()} />
       <p className="mt-3 text-center text-sm font-semibold text-white">{name}</p>

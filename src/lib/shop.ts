@@ -57,6 +57,20 @@ export type Order = {
   edits?: OrderEdit[];
 };
 
+/**
+ * What the buyer's order page may show. Anyone with the order number can open that page, so the
+ * phone number, street address and note never leave the server there; the shop already has them.
+ */
+export function forBuyer(o: Order): Order {
+  return { ...o, customer: { ...o.customer, phone: "", district: "", address: "", landmark: "", note: "" } };
+}
+
+/**
+ * True when the buyer chose no city and the seller has not set a delivery fee since: the fee is
+ * still to be agreed, so it must not be shown as "free".
+ */
+export const deliveryToConfirm = (o: Order) => !o.customer.city && !o.delivery && !o.edits?.some((e) => e.delivery);
+
 /** Statuses at which the seller can still edit an order (a cancelled order is closed). */
 export const editable = (o: Order) => o.status !== "cancelled";
 
@@ -192,10 +206,11 @@ export function waId(raw: string) {
   return local ? `212${local.slice(1)}` : null;
 }
 
-// Accepts 06/07 numbers with or without +212 / 00212.
+// Accepts 06/07 numbers with or without +212 / 00212, also written "+212 06…" or without the 0.
 export function normalizePhone(raw: string) {
   const d = raw.replace(/\D/g, "").replace(/^00/, "");
-  const local = d.startsWith("212") ? `0${d.slice(3)}` : d;
+  const rest = (d.startsWith("212") && d.length >= 12 ? d.slice(3) : d).replace(/^0/, "");
+  const local = `0${rest}`;
   return /^0[67]\d{8}$/.test(local) ? local : null;
 }
 
